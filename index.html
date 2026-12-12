@@ -1,684 +1,341 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="so">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BOT GAINER PRO - AI Trading Signals</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>30s OTC Strict Signal Bot (95-100 Filter)</title>
   <style>
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     }
 
     body {
-      background-color: #060b14;
-      color: #ffffff;
+      background: #0b0f17;
+      color: #f1f5f9;
       display: flex;
       justify-content: center;
+      align-items: center;
       min-height: 100vh;
-    }
-
-    .app-container {
-      width: 100%;
-      max-width: 430px;
-      background: radial-gradient(circle at top, #131f38 0%, #090f1d 100%);
       padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      border-left: 1px solid #1e293b;
-      border-right: 1px solid #1e293b;
     }
 
-    /* Header */
+    .bot-card {
+      width: 100%;
+      max-width: 400px;
+      background: #131a29;
+      border: 1px solid #263147;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+    }
+
     .header {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      border-bottom: 1px solid #222c40;
       padding-bottom: 12px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 16px;
     }
 
-    .brand-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .logo-box {
-      width: 38px;
-      height: 38px;
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(56, 189, 248, 0.25));
-      border: 1px solid #10b981;
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 18px;
-      box-shadow: 0 0 12px rgba(16, 185, 129, 0.2);
-    }
-
-    .brand-title h1 {
+    .brand {
       font-size: 16px;
-      font-weight: 800;
-      letter-spacing: 0.5px;
-      background: linear-gradient(90deg, #ffffff, #38bdf8);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .brand-title p {
-      font-size: 9px;
-      color: #10b981;
       font-weight: 700;
-      letter-spacing: 1.2px;
-    }
-
-    .online-badge {
-      background: rgba(16, 185, 129, 0.12);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      color: #10b981;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 5px 10px;
-      border-radius: 20px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .dot {
-      width: 7px;
-      height: 7px;
-      background-color: #10b981;
-      border-radius: 50%;
-      box-shadow: 0 0 8px #10b981;
-      animation: pulse 1.5s infinite;
-    }
-
-    @keyframes pulse {
-      0% { transform: scale(0.95); opacity: 0.7; }
-      50% { transform: scale(1.2); opacity: 1; }
-      100% { transform: scale(0.95); opacity: 0.7; }
-    }
-
-    /* Live Server Time Bar */
-    .server-bar {
-      background: rgba(15, 23, 42, 0.8);
-      border: 1px solid #1e293b;
-      border-radius: 10px;
-      padding: 8px 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11px;
-      color: #94a3b8;
-    }
-
-    .server-time {
       color: #38bdf8;
-      font-weight: 700;
-      font-family: monospace;
-      font-size: 12px;
+      letter-spacing: 0.5px;
     }
 
-    /* Controls Grid */
-    .controls-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .control-card {
-      background: rgba(22, 32, 50, 0.85);
-      border: 1px solid #1e293b;
-      border-radius: 12px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .control-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+    .badge {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.4);
       font-size: 11px;
-      color: #94a3b8;
+      padding: 4px 8px;
+      border-radius: 999px;
       font-weight: 600;
     }
 
-    .market-toggle {
-      display: flex;
-      background: #090f1d;
-      border-radius: 6px;
-      padding: 2px;
-      border: 1px solid #1e293b;
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
     }
 
-    .market-btn {
-      font-size: 9px;
-      padding: 3px 6px;
-      border: none;
-      border-radius: 4px;
-      cursor: pointer;
-      background: transparent;
-      color: #64748b;
-      font-weight: 700;
-      transition: 0.2s;
-    }
-
-    .market-btn.active {
-      background: #2563eb;
-      color: #ffffff;
-    }
-
-    select {
-      width: 100%;
-      background-color: #090f1d;
-      color: #ffffff;
-      border: 1px solid #334155;
-      padding: 9px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 700;
-      outline: none;
-      cursor: pointer;
-    }
-
-    /* Main Signal Card */
-    .main-card {
-      background: linear-gradient(180deg, #162238 0%, #0d1525 100%);
-      border: 1px solid #26354d;
-      border-radius: 16px;
-      padding: 22px 18px;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
-    }
-
-    .main-card h2 {
-      font-size: 21px;
-      font-weight: 800;
-      letter-spacing: 0.3px;
-    }
-
-    .main-card p {
-      font-size: 12px;
+    label {
+      display: block;
+      font-size: 11px;
       color: #94a3b8;
-      max-width: 260px;
-      line-height: 1.4;
+      margin-bottom: 5px;
     }
 
-    /* Progress Bar during analysis */
-    .progress-container {
-      display: none;
+    select, .timer-box {
       width: 100%;
-      background: #090f1d;
-      height: 8px;
+      background: #0d131f;
+      border: 1px solid #2a364f;
+      color: #f8fafc;
+      padding: 10px;
       border-radius: 10px;
-      overflow: hidden;
-      border: 1px solid #1e293b;
-    }
-
-    .progress-bar {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #0284c7, #10b981);
-      transition: width 0.1s linear;
-    }
-
-    .get-signal-btn {
-      width: 100%;
-      background: linear-gradient(90deg, #0284c7, #2563eb);
-      color: #ffffff;
-      border: none;
-      padding: 15px;
-      border-radius: 12px;
       font-size: 14px;
+      font-weight: 600;
+    }
+
+    .timer-box {
+      text-align: center;
+      color: #fbbf24;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .signal-display {
+      background: #0d131f;
+      border: 1px solid #253047;
+      border-radius: 14px;
+      padding: 20px 14px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .signal-text {
+      font-size: 32px;
       font-weight: 800;
-      letter-spacing: 0.8px;
-      cursor: pointer;
-      box-shadow: 0 4px 20px rgba(37, 99, 235, 0.4);
-      transition: all 0.15s ease;
-    }
-
-    .get-signal-btn:hover {
-      filter: brightness(1.1);
-    }
-
-    .get-signal-btn:active {
-      transform: scale(0.97);
-    }
-
-    .get-signal-btn:disabled {
-      opacity: 0.65;
-      cursor: not-allowed;
-    }
-
-    /* Signal Result Output */
-    .signal-output {
-      display: none;
-      width: 100%;
-      padding: 16px;
-      border-radius: 12px;
-      background: #090f1d;
-      border: 1px solid #334155;
-      margin-top: 4px;
-      animation: fadeIn 0.3s ease;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .signal-direction {
-      font-size: 26px;
-      font-weight: 900;
       letter-spacing: 1px;
       margin-bottom: 6px;
     }
 
-    .call {
-      color: #10b981;
-      text-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
-    }
-    .put {
-      color: #ef4444;
-      text-shadow: 0 0 15px rgba(239, 68, 68, 0.4);
+    .signal-buy { color: #10b981; }
+    .signal-sell { color: #ef4444; }
+    .signal-wait { color: #f59e0b; }
+
+    .signal-reason {
+      font-size: 12px;
+      color: #94a3b8;
     }
 
-    .signal-details-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid #1e293b;
-      font-size: 11px;
+    .score-section {
+      margin-bottom: 16px;
     }
 
-    .detail-item {
-      background: #111a2e;
-      padding: 6px;
-      border-radius: 6px;
+    .score-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 6px;
       color: #cbd5e1;
     }
 
-    .detail-item span {
-      display: block;
-      font-size: 9px;
-      color: #64748b;
+    .progress-bar {
+      width: 100%;
+      height: 10px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
     }
 
-    /* Stats Row */
-    .stats-grid {
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #38bdf8;
+      transition: width 0.4s ease, background 0.4s ease;
+    }
+
+    .metrics {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
+      margin-bottom: 16px;
     }
 
-    .stat-box {
-      background: rgba(22, 32, 50, 0.75);
-      border: 1px solid #1e293b;
-      border-radius: 12px;
-      padding: 10px 6px;
+    .metric-card {
+      background: #0d131f;
+      border: 1px solid #222c40;
+      border-radius: 10px;
+      padding: 8px;
       text-align: center;
     }
 
-    .stat-icon {
-      font-size: 16px;
+    .metric-title {
+      font-size: 10px;
+      color: #64748b;
       margin-bottom: 4px;
     }
 
-    .stat-title {
-      font-size: 11px;
+    .metric-val {
+      font-size: 13px;
       font-weight: 700;
-      color: #f1f5f9;
+      color: #e2e8f0;
     }
 
-    .stat-sub {
-      font-size: 10px;
-      color: #10b981;
-      font-weight: 600;
-      margin-top: 2px;
+    .btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s;
     }
 
-    /* Signal Info Footer */
-    .info-card {
-      background: rgba(22, 32, 50, 0.75);
-      border: 1px solid #1e293b;
-      border-radius: 12px;
-      padding: 12px 14px;
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #10b981);
+      color: #ffffff;
+      margin-bottom: 10px;
     }
 
-    .info-header {
+    .btn-primary:disabled {
+      background: #334155;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    .trade-tracker {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 10px;
-      font-size: 12px;
-      font-weight: 700;
-    }
-
-    .live-badge {
-      background: rgba(16, 185, 129, 0.15);
-      color: #10b981;
-      font-size: 10px;
-      padding: 3px 8px;
+      background: #0d131f;
+      border: 1px solid #222c40;
+      padding: 10px 12px;
       border-radius: 10px;
-      font-weight: 700;
-    }
-
-    .info-row {
-      display: flex;
-      justify-content: space-between;
       font-size: 12px;
-      padding: 6px 0;
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
     }
 
-    .info-label { color: #94a3b8; }
-    .info-value { font-weight: 700; color: #e2e8f0; }
+    .btn-mini {
+      background: #1e293b;
+      color: #38bdf8;
+      border: 1px solid #334155;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
 
-  <div class="app-container">
-    <!-- Top Header -->
+  <div class="bot-card">
     <div class="header">
-      <div class="brand-left">
-        <div class="logo-box">📊</div>
-        <div class="brand-title">
-          <h1>BOT GAINER PRO</h1>
-          <p>AI QUANTUM ENGINE</p>
-        </div>
-      </div>
-      <div class="online-badge">
-        <span class="dot"></span>
-        <span id="userCount">1,284</span> Online
-      </div>
+      <div class="brand">AHMED MACALIN • OTC 30S</div>
+      <div class="badge">FILTER: 95-100</div>
     </div>
 
-    <!-- Server Clock Bar -->
-    <div class="server-bar">
-      <span>🌐 Server: <b>Quotex / PocketOption</b></span>
-      <span class="server-time" id="liveClock">00:00:00</span>
-    </div>
-
-    <!-- Asset & Expiration Controls -->
-    <div class="controls-grid">
-      <div class="control-card">
-        <div class="control-header">
-          <span>Asset</span>
-          <div class="market-toggle">
-            <button class="market-btn" id="btnRegular" onclick="setMarket('Regular')">REG</button>
-            <button class="market-btn active" id="btnOTC" onclick="setMarket('OTC')">OTC</button>
-          </div>
-        </div>
-        <select id="assetSelect" onchange="updateInfo()"></select>
-      </div>
-
-      <div class="control-card">
-        <div class="control-header">
-          <span>Expiration</span>
-        </div>
-        <select id="timeSelect" onchange="updateInfo()">
-          <option value="5 Seconds">⏱ 5 Seconds</option>
-          <option value="15 Seconds">⏱ 15 Seconds</option>
-          <option value="30 Seconds" selected>⏱ 30 Seconds</option>
-          <option value="1 Minute">⏱ 1 Minute</option>
-          <option value="5 Minutes">⏱ 5 Minutes</option>
+    <div class="controls">
+      <div>
+        <label for="pairSelect">Lammaanaha (OTC Pair)</label>
+        <select id="pairSelect">
+          <option value="EUR/USD OTC">EUR/USD OTC</option>
+          <option value="AUD/USD OTC">AUD/USD OTC</option>
+          <option value="GBP/USD OTC">GBP/USD OTC</option>
+          <option value="USD/JPY OTC">USD/JPY OTC</option>
+          <option value="CHF/JPY OTC">CHF/JPY OTC</option>
+          <option value="AUD/CAD OTC">AUD/CAD OTC</option>
+          <option value="USD/MXN OTC">USD/MXN OTC</option>
         </select>
       </div>
-    </div>
-
-    <!-- Main Get Signal Box -->
-    <div class="main-card">
-      <h2>Get AI Signal</h2>
-      <p>Select your currency pair & timeframe, then tap below to scan live candlesticks</p>
-
-      <div class="progress-container" id="progressContainer">
-        <div class="progress-bar" id="progressBar"></div>
-      </div>
-
-      <button class="get-signal-btn" id="signalBtn" onclick="generateSignal()">
-        ⚡ ANALYZE & GET SIGNAL ➔
-      </button>
-
-      <!-- Result Box -->
-      <div class="signal-output" id="signalOutput">
-        <div class="signal-direction" id="signalDirection">BUY / CALL ⬆</div>
-        <div style="font-size: 11px; color: #94a3b8;" id="patternText">Pattern: Bullish Engulfing + RSI Oversold</div>
-
-        <div class="signal-details-grid">
-          <div class="detail-item">
-            <span>ACCURACY</span>
-            <b id="accValue" style="color: #10b981;">94.2%</b>
-          </div>
-          <div class="detail-item">
-            <span>ENTRY TIME</span>
-            <b id="entryValue" style="color: #38bdf8;">12:45:00</b>
-          </div>
-        </div>
+      <div>
+        <label>Waqti (30s Timer)</label>
+        <div class="timer-box" id="timerDisplay">00:30</div>
       </div>
     </div>
 
-    <!-- 3 Feature Boxes -->
-    <div class="stats-grid">
-      <div class="stat-box">
-        <div class="stat-icon">⚡</div>
-        <div class="stat-title">AI Analysis</div>
-        <div class="stat-sub">Real-time</div>
+    <div class="signal-display">
+      <div class="signal-text signal-wait" id="signalText">WAIT</div>
+      <div class="signal-reason" id="signalReason">Riix "Scan Market" si loo hubiyo dhibcaha 95-100</div>
+    </div>
+
+    <div class="score-section">
+      <div class="score-header">
+        <span>Kalsoonida Suuqa (Strict Score)</span>
+        <span id="scoreValue">0 / 100</span>
       </div>
-      <div class="stat-box">
-        <div class="stat-icon">🎯</div>
-        <div class="stat-title">Win Rate</div>
-        <div class="stat-sub">89.4% - 96%</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-icon">🛡️</div>
-        <div class="stat-title">Anti-Loss</div>
-        <div class="stat-sub">Active</div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
       </div>
     </div>
 
-    <!-- Signal Info Footer -->
-    <div class="info-card">
-      <div class="info-header">
-        <span>📡 Active Configuration</span>
-        <span class="live-badge">● Market Open</span>
+    <div class="metrics">
+      <div class="metric-card">
+        <div class="metric-title">TREND</div>
+        <div class="metric-val" id="trendVal">--</div>
       </div>
-      <div class="info-row">
-        <span class="info-label">Selected Pair</span>
-        <span class="info-value" id="displayPair">AUD/USD OTC</span>
+      <div class="metric-card">
+        <div class="metric-title">CANDLE BODY</div>
+        <div class="metric-val" id="bodyVal">--</div>
       </div>
-      <div class="info-row">
-        <span class="info-label">Timeframe</span>
-        <span class="info-value" id="displayTime">30 Seconds</span>
+      <div class="metric-card">
+        <div class="metric-title">RSI (14)</div>
+        <div class="metric-val" id="rsiVal">--</div>
       </div>
-      <div class="info-row">
-        <span class="info-label">Strategy Engine</span>
-        <span class="info-value" style="color: #38bdf8;">Price Action + Volume v4.2</span>
+    </div>
+
+    <button class="btn btn-primary" id="scanBtn" onclick="runStrictScan()">
+      Scan Market (30s OTC)
+    </button>
+
+    <div class="trade-tracker">
+      <span>Xadka Maanta: <strong id="tradeCount">0 / 3</strong> Trades</span>
+      <div>
+        <button class="btn-mini" onclick="logTrade()">+1 Trade</button>
+        <button class="btn-mini" onclick="resetTrades()">Reset</button>
       </div>
     </div>
   </div>
 
   <script>
-    const otcPairs = [
-      "AUD/USD OTC",
-      "CAD/JPY OTC",
-      "CHF/JPY OTC",
-      "EUR/CHF OTC",
-      "TND/USD OTC",
-      "USD/BDT OTC",
-      "USD/BRL OTC",
-      "USD/CAD OTC",
-      "USD/INR OTC",
-      "USD/THB OTC",
-      "YER/USD OTC",
-      "USD/SGD OTC",
-      "MAD/USD OTC",
-      "ZAR/USD OTC",
-      "EUR/USD OTC",
-      "LBP/USD OTC",
-      "CHF/NOK OTC",
-      "USD/ARS OTC",
-      "USD/IDR OTC",
-      "USD/VND OTC",
-      "AUD/CAD OTC",
-      "USD/CHF OTC",
-      "USD/PKR OTC",
-      "EUR/HUF OTC",
-      "USD/RUB OTC",
-      "USD/DZD OTC",
-      "EUR/TRY OTC",
-      "USD/COP OTC",
-      "USD/EGP OTC",
-      "UAH/USD OTC",
-      "AED/CNY OTC",
-      "USD/CNH OTC",
-      "QAR/CNY OTC",
-      "EUR/JPY OTC",
-      "AUD/CHF OTC",
-      "CAD/CHF OTC",
-      "USD/CLP OTC",
-      "KES/USD OTC",
-      "BHD/CNY OTC",
-      "NGN/USD OTC",
-      "OMR/CNY OTC",
-      "USD/MYR OTC",
-      "USD/MXN OTC",
-      "USD/JPY OTC",
-      "SAR/CNY OTC"
-    ];
+    let timeLeft = 30;
+    let timerInterval = null;
+    let tradesToday = 0;
+    const MAX_TRADES = 3;
 
-    const regularPairs = [
-      "EUR/USD",
-      "GBP/USD",
-      "USD/JPY",
-      "AUD/CAD",
-      "EUR/JPY",
-      "USD/BRL",
-      "GOLD"
-    ];
+    // 1. Strict Filter Logic (Kaliya 95-100 ayaa bixiya BUY ama SELL)
+    function evaluateMarketStrict(candles, trend, rsi) {
+      let score = 0;
+      let direction = "WAIT";
 
-    let currentMarket = 'OTC';
+      const last = candles[candles.length - 1];
+      const prev = candles[candles.length - 2];
 
-    function populateAssets() {
-      const select = document.getElementById('assetSelect');
-      const list = currentMarket === 'OTC' ? otcPairs : regularPairs;
-      select.innerHTML = "";
-      list.forEach(pair => {
-        const opt = document.createElement('option');
-        opt.value = pair;
-        opt.textContent = pair;
-        select.appendChild(opt);
-      });
-      updateInfo();
-    }
+      const bodySize = Math.abs(last.close - last.open);
+      const totalRange = last.high - last.low;
+      const bodyRatio = totalRange > 0 ? (bodySize / totalRange) : 0;
 
-    // Update Live Clock every second
-    setInterval(() => {
-      const now = new Date();
-      document.getElementById('liveClock').innerText = now.toTimeString().split(' ')[0];
-    }, 1000);
-
-    // Fluctuate online user count slightly for realism
-    setInterval(() => {
-      const base = 1280;
-      const randomOffset = Math.floor(Math.random() * 25) - 10;
-      document.getElementById('userCount').innerText = (base + randomOffset).toLocaleString();
-    }, 4000);
-
-    function setMarket(type) {
-      currentMarket = type;
-      document.getElementById('btnRegular').classList.toggle('active', type === 'Regular');
-      document.getElementById('btnOTC').classList.toggle('active', type === 'OTC');
-      populateAssets();
-    }
-
-    function updateInfo() {
-      const asset = document.getElementById('assetSelect').value;
-      const time = document.getElementById('timeSelect').value;
-      document.getElementById('displayPair').innerText = asset;
-      document.getElementById('displayTime').innerText = time;
-    }
-
-    function generateSignal() {
-      const btn = document.getElementById('signalBtn');
-      const output = document.getElementById('signalOutput');
-      const progressContainer = document.getElementById('progressContainer');
-      const progressBar = document.getElementById('progressBar');
-
-      btn.disabled = true;
-      btn.innerText = "🔍 SCANNING CANDLESTICKS...";
-      output.style.display = "none";
-      progressContainer.style.display = "block";
-      progressBar.style.width = "0%";
-
-      let width = 0;
-      const interval = setInterval(() => {
-        width += 10;
-        progressBar.style.width = width + "%";
-        if (width >= 100) {
-          clearInterval(interval);
-          showResult();
-        }
-      }, 120);
-    }
-
-    function showResult() {
-      const btn = document.getElementById('signalBtn');
-      const output = document.getElementById('signalOutput');
-      const progressContainer = document.getElementById('progressContainer');
-      const directionEl = document.getElementById('signalDirection');
-      const patternEl = document.getElementById('patternText');
-      const accEl = document.getElementById('accValue');
-      const entryEl = document.getElementById('entryValue');
-
-      const isCall = Math.random() > 0.5;
-      const accuracy = (Math.random() * (96.8 - 88.5) + 88.5).toFixed(1);
-      const now = new Date().toTimeString().split(' ')[0];
-
-      const bullPatterns = [
-        "Bullish Marubozu + Volume Spike",
-        "Hammer Candle at Support Zone",
-        "RSI Oversold + Bullish Engulfing"
-      ];
-      const bearPatterns = [
-        "Bearish Engulfing at Resistance",
-        "Shooting Star + Momentum Drop",
-        "RSI Overbought + Rejection Wick"
-      ];
-
-      if (isCall) {
-        directionEl.innerText = "CALL / BUY ⬆";
-        directionEl.className = "signal-direction call";
-        patternEl.innerText = "Signal: " + bullPatterns[Math.floor(Math.random() * bullPatterns.length)];
-      } else {
-        directionEl.innerText = "PUT / SELL ⬇";
-        directionEl.className = "signal-direction put";
-        patternEl.innerText = "Signal: " + bearPatterns[Math.floor(Math.random() * bearPatterns.length)];
+      // Shuruudda 1: Ka fogow Doji / Choppy market
+      if (totalRange === 0 || bodyRatio < 0.55) {
+        return {
+          signal: "WAIT",
+          score: 25,
+          bodyPct: Math.round(bodyRatio * 100) + "% (Daciif)",
+          reason: "Suuqu ma cadda (Doji / Chop) - Ha gelin!"
+        };
       }
 
-      accEl.innerText = accuracy + "%";
-      entryEl.innerText = now;
+      // Shuruudda 2: Trend + 2 Shumac oo isku jiho ah (55 dhibcood)
+      const isBullish = last.close > last.open && prev.close > prev.open && trend === "UP";
+      const isBearish = last.close < last.open && prev.close < prev.open && trend === "DOWN";
 
-      progressContainer.style.display = "none";
-      output.style.display = "block";
-      btn.disabled = false;
-      btn.innerText = "⚡ ANALYZE & GET SIGNAL ➔";
-    }
+      if (isBullish) {
+        score += 55;
+        direction = "BUY";
+      } else if (isBearish) {
+        score += 55;
+        direction = "SELL";
+      } else {
+        return {
+          signal: "WAIT",
+          score: 45,
+          bodyPct: Math.round(bodyRatio * 100) + "%",
+          reason: "Trend-ka iyo shumacyadu isma waafaqsana"
+        };
+      }
 
-    populateAssets();
-  </script>
+      // Shuruudda 3: Wick yar oo nadiif ah (25 dhibcood)
+      const upperWick = last.high - Math.max(last.open, last.close);
+      const lowerWick = Math.min(last.open, last.close) - last.low;
 
-</body>
-</html>
+      if (direction === "BUY" && upperWick < bodySize * 0.3) score += 25;
+      if (direction === "SELL" && lowerWick < bodySize * 0.3) score += 25;
+
+      // Shuruudda 4: RSI dhexdhexaad ah (20 dhib
