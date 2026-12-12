@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>30s OTC Strict Signal Bot (95-100 Filter)</title>
+  <title>AHMED MACALIN • OTC 30S</title>
   <style>
     * {
       box-sizing: border-box;
@@ -42,7 +42,7 @@
     }
 
     .brand {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
       color: #38bdf8;
       letter-spacing: 0.5px;
@@ -176,7 +176,6 @@
       font-size: 14px;
       font-weight: 700;
       cursor: pointer;
-      transition: opacity 0.2s;
     }
 
     .btn-primary {
@@ -271,71 +270,183 @@
       </div>
     </div>
 
-    <button class="btn btn-primary" id="scanBtn" onclick="runStrictScan()">
+    <button type="button" class="btn btn-primary" id="scanBtn">
       Scan Market (30s OTC)
     </button>
 
     <div class="trade-tracker">
       <span>Xadka Maanta: <strong id="tradeCount">0 / 3</strong> Trades</span>
       <div>
-        <button class="btn-mini" onclick="logTrade()">+1 Trade</button>
-        <button class="btn-mini" onclick="resetTrades()">Reset</button>
+        <button type="button" class="btn-mini" id="addTradeBtn">+1 Trade</button>
+        <button type="button" class="btn-mini" id="resetTradeBtn">Reset</button>
       </div>
     </div>
   </div>
 
   <script>
-    let timeLeft = 30;
-    let timerInterval = null;
-    let tradesToday = 0;
-    const MAX_TRADES = 3;
+    (function () {
+      let timeLeft = 30;
+      let timerInterval = null;
+      let tradesToday = 0;
+      const MAX_TRADES = 3;
 
-    // 1. Strict Filter Logic (Kaliya 95-100 ayaa bixiya BUY ama SELL)
-    function evaluateMarketStrict(candles, trend, rsi) {
-      let score = 0;
-      let direction = "WAIT";
+      function evaluateMarketStrict(candles, trend, rsi) {
+        let score = 0;
+        let direction = "WAIT";
 
-      const last = candles[candles.length - 1];
-      const prev = candles[candles.length - 2];
+        const last = candles[candles.length - 1];
+        const prev = candles[candles.length - 2];
 
-      const bodySize = Math.abs(last.close - last.open);
-      const totalRange = last.high - last.low;
-      const bodyRatio = totalRange > 0 ? (bodySize / totalRange) : 0;
+        const bodySize = Math.abs(last.close - last.open);
+        const totalRange = last.high - last.low;
+        const bodyRatio = totalRange > 0 ? (bodySize / totalRange) : 0;
 
-      // Shuruudda 1: Ka fogow Doji / Choppy market
-      if (totalRange === 0 || bodyRatio < 0.55) {
+        if (totalRange === 0 || bodyRatio < 0.55) {
+          return {
+            signal: "WAIT",
+            score: 25,
+            bodyPct: Math.round(bodyRatio * 100) + "% (Daciif)",
+            reason: "Suuqu ma cadda (Doji / Chop) - Ha gelin!"
+          };
+        }
+
+        const isBullish = last.close > last.open && prev.close > prev.open && trend === "UP";
+        const isBearish = last.close < last.open && prev.close < prev.open && trend === "DOWN";
+
+        if (isBullish) {
+          score += 55;
+          direction = "BUY";
+        } else if (isBearish) {
+          score += 55;
+          direction = "SELL";
+        } else {
+          return {
+            signal: "WAIT",
+            score: 45,
+            bodyPct: Math.round(bodyRatio * 100) + "%",
+            reason: "Trend-ka iyo shumacyadu isma waafaqsana"
+          };
+        }
+
+        const upperWick = last.high - Math.max(last.open, last.close);
+        const lowerWick = Math.min(last.open, last.close) - last.low;
+
+        if (direction === "BUY" && upperWick < bodySize * 0.3) score += 25;
+        if (direction === "SELL" && lowerWick < bodySize * 0.3) score += 25;
+
+        if (direction === "BUY" && rsi >= 52 && rsi <= 68) score += 20;
+        if (direction === "SELL" && rsi >= 32 && rsi <= 48) score += 20;
+
+        if (score >= 95) {
+          return {
+            signal: direction,
+            score: score,
+            bodyPct: Math.round(bodyRatio * 100) + "% (Adag)",
+            reason: "Kalsooni Sare (" + score + "/100) - Diyaar u ah 30s"
+          };
+        }
+
         return {
           signal: "WAIT",
-          score: 25,
-          bodyPct: Math.round(bodyRatio * 100) + "% (Daciif)",
-          reason: "Suuqu ma cadda (Doji / Chop) - Ha gelin!"
-        };
-      }
-
-      // Shuruudda 2: Trend + 2 Shumac oo isku jiho ah (55 dhibcood)
-      const isBullish = last.close > last.open && prev.close > prev.open && trend === "UP";
-      const isBearish = last.close < last.open && prev.close < prev.open && trend === "DOWN";
-
-      if (isBullish) {
-        score += 55;
-        direction = "BUY";
-      } else if (isBearish) {
-        score += 55;
-        direction = "SELL";
-      } else {
-        return {
-          signal: "WAIT",
-          score: 45,
+          score: score,
           bodyPct: Math.round(bodyRatio * 100) + "%",
-          reason: "Trend-ka iyo shumacyadu isma waafaqsana"
+          reason: "Dhibcuhu waa " + score + "/100 (< 95) - Sug fursad nadiif ah"
         };
       }
 
-      // Shuruudda 3: Wick yar oo nadiif ah (25 dhibcood)
-      const upperWick = last.high - Math.max(last.open, last.close);
-      const lowerWick = Math.min(last.open, last.close) - last.low;
+      function getMarketSnapshot() {
+        const trends = ["UP", "DOWN", "CHOP"];
+        const trend = trends[Math.floor(Math.random() * trends.length)];
+        const rsi = Math.floor(Math.random() * (75 - 25 + 1)) + 25;
 
-      if (direction === "BUY" && upperWick < bodySize * 0.3) score += 25;
-      if (direction === "SELL" && lowerWick < bodySize * 0.3) score += 25;
+        let candles;
+        if (trend === "UP") {
+          candles = [
+            { open: 1.0810, close: 1.0816, high: 1.0817, low: 1.0809 },
+            { open: 1.0816, close: 1.0825, high: 1.0826, low: 1.0815 }
+          ];
+        } else if (trend === "DOWN") {
+          candles = [
+            { open: 1.0825, close: 1.0818, high: 1.0826, low: 1.0817 },
+            { open: 1.0818, close: 1.0809, high: 1.0819, low: 1.0808 }
+          ];
+        } else {
+          candles = [
+            { open: 1.0815, close: 1.0816, high: 1.0824, low: 1.0807 },
+            { open: 1.0816, close: 1.0815, high: 1.0825, low: 1.0806 }
+          ];
+        }
 
-      // Shuruudda 4: RSI dhexdhexaad ah (20 dhib
+        return { candles, trend, rsi };
+      }
+
+      function start30sTimer() {
+        clearInterval(timerInterval);
+        timeLeft = 30;
+        const timerEl = document.getElementById("timerDisplay");
+        timerEl.textContent = "00:30";
+
+        timerInterval = setInterval(function () {
+          timeLeft--;
+          timerEl.textContent = "00:" + (timeLeft < 10 ? "0" + timeLeft : timeLeft);
+          if (timeLeft <= 0) {
+            clearInterval(timerInterval);
+            timerEl.textContent = "00:00";
+          }
+        }, 1000);
+      }
+
+      function runStrictScan() {
+        if (tradesToday >= MAX_TRADES) {
+          document.getElementById("signalReason").textContent = "Waxaad gaartay xadka maanta (3/3 Trades).";
+          return;
+        }
+
+        const pair = document.getElementById("pairSelect").value;
+        const snapshot = getMarketSnapshot();
+        const result = evaluateMarketStrict(snapshot.candles, snapshot.trend, snapshot.rsi);
+
+        const signalEl = document.getElementById("signalText");
+        const reasonEl = document.getElementById("signalReason");
+        const scoreEl = document.getElementById("scoreValue");
+        const fillEl = document.getElementById("progressFill");
+
+        signalEl.textContent = result.signal;
+        signalEl.className = "signal-text " + (
+          result.signal === "BUY" ? "signal-buy" :
+          result.signal === "SELL" ? "signal-sell" : "signal-wait"
+        );
+
+        reasonEl.textContent = pair + " — " + result.reason;
+        scoreEl.textContent = result.score + " / 100";
+        fillEl.style.width = result.score + "%";
+        fillEl.style.background = result.score >= 95 ? "#10b981" : "#f59e0b";
+
+        document.getElementById("trendVal").textContent = snapshot.trend;
+        document.getElementById("bodyVal").textContent = result.bodyPct;
+        document.getElementById("rsiVal").textContent = snapshot.rsi;
+
+        start30sTimer();
+      }
+
+      document.getElementById("scanBtn").addEventListener("click", runStrictScan);
+
+      document.getElementById("addTradeBtn").addEventListener("click", function () {
+        if (tradesToday < MAX_TRADES) {
+          tradesToday++;
+          document.getElementById("tradeCount").textContent = tradesToday + " / " + MAX_TRADES;
+        }
+        if (tradesToday >= MAX_TRADES) {
+          document.getElementById("scanBtn").disabled = true;
+        }
+      });
+
+      document.getElementById("resetTradeBtn").addEventListener("click", function () {
+        tradesToday = 0;
+        document.getElementById("tradeCount").textContent = "0 / " + MAX_TRADES;
+        document.getElementById("scanBtn").disabled = false;
+      });
+    })();
+  </script>
+</body>
+</html>
