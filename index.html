@@ -93,25 +93,58 @@
       background: #0d131f;
       border: 1px solid #253047;
       border-radius: 14px;
-      padding: 20px 14px;
+      padding: 22px 14px;
       text-align: center;
       margin-bottom: 16px;
+      min-height: 118px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
     }
 
     .signal-text {
-      font-size: 32px;
-      font-weight: 800;
-      letter-spacing: 1px;
-      margin-bottom: 6px;
+      font-size: 46px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      line-height: 1.05;
+      margin-bottom: 8px;
+      transition: transform 0.25s ease, color 0.25s ease;
     }
 
-    .signal-buy { color: #10b981; }
-    .signal-sell { color: #ef4444; }
-    .signal-wait { color: #f59e0b; }
+    .signal-up {
+      color: #10b981;
+      font-size: 52px;
+      text-shadow: 0 0 22px rgba(16, 185, 129, 0.35);
+    }
+
+    .signal-down {
+      color: #ef4444;
+      font-size: 52px;
+      text-shadow: 0 0 22px rgba(239, 68, 68, 0.35);
+    }
+
+    .signal-wait {
+      color: #f59e0b;
+      font-size: 38px;
+    }
+
+    .signal-search {
+      color: #38bdf8;
+      font-size: 26px;
+      letter-spacing: 1px;
+      animation: pulseScan 0.8s infinite alternate;
+    }
+
+    @keyframes pulseScan {
+      from { opacity: 0.55; transform: scale(0.98); }
+      to { opacity: 1; transform: scale(1.03); }
+    }
 
     .signal-reason {
       font-size: 12px;
       color: #94a3b8;
+      line-height: 1.4;
     }
 
     .score-section {
@@ -306,6 +339,9 @@
     (function () {
       let timeLeft = 30;
       let timerInterval = null;
+      let searchTimeout = null;
+      let searchCountdownInterval = null;
+      let isScanning = false;
       let tradesToday = 0;
       const MAX_TRADES = 3;
 
@@ -334,10 +370,10 @@
 
         if (isBullish) {
           score += 55;
-          direction = "BUY";
+          direction = "UP";
         } else if (isBearish) {
           score += 55;
-          direction = "SELL";
+          direction = "DOWN";
         } else {
           return {
             signal: "WAIT",
@@ -350,18 +386,18 @@
         const upperWick = last.high - Math.max(last.open, last.close);
         const lowerWick = Math.min(last.open, last.close) - last.low;
 
-        if (direction === "BUY" && upperWick < bodySize * 0.3) score += 25;
-        if (direction === "SELL" && lowerWick < bodySize * 0.3) score += 25;
+        if (direction === "UP" && upperWick < bodySize * 0.3) score += 25;
+        if (direction === "DOWN" && lowerWick < bodySize * 0.3) score += 25;
 
-        if (direction === "BUY" && rsi >= 52 && rsi <= 68) score += 20;
-        if (direction === "SELL" && rsi >= 32 && rsi <= 48) score += 20;
+        if (direction === "UP" && rsi >= 52 && rsi <= 68) score += 20;
+        if (direction === "DOWN" && rsi >= 32 && rsi <= 48) score += 20;
 
         if (score >= 95) {
           return {
             signal: direction,
             score: score,
             bodyPct: Math.round(bodyRatio * 100) + "% (Adag)",
-            reason: "Kalsooni Sare (" + score + "/100) - Diyaar u ah 30s"
+            reason: "Kalsooni Sare (" + score + "/100) - " + direction + " 30s"
           };
         }
 
@@ -416,36 +452,66 @@
       }
 
       function runStrictScan() {
+        if (isScanning) return;
+
         if (tradesToday >= MAX_TRADES) {
           document.getElementById("signalReason").textContent = "Waxaad gaartay xadka maanta (3/3 Trades).";
           return;
         }
 
-        const pair = document.getElementById("pairSelect").value;
-        const snapshot = getMarketSnapshot();
-        const result = evaluateMarketStrict(snapshot.candles, snapshot.trend, snapshot.rsi);
+        clearTimeout(searchTimeout);
+        clearInterval(searchCountdownInterval);
 
+        isScanning = true;
+        const scanBtn = document.getElementById("scanBtn");
         const signalEl = document.getElementById("signalText");
         const reasonEl = document.getElementById("signalReason");
-        const scoreEl = document.getElementById("scoreValue");
-        const fillEl = document.getElementById("progressFill");
+        const pair = document.getElementById("pairSelect").value;
 
-        signalEl.textContent = result.signal;
-        signalEl.className = "signal-text " + (
-          result.signal === "BUY" ? "signal-buy" :
-          result.signal === "SELL" ? "signal-sell" : "signal-wait"
-        );
+        let searchSec = 5;
+        scanBtn.disabled = true;
+        signalEl.textContent = "SEARCHING";
+        signalEl.className = "signal-text signal-search";
+        reasonEl.textContent = pair + " — Baarista suuqa... (" + searchSec + "s)";
 
-        reasonEl.textContent = pair + " — " + result.reason;
-        scoreEl.textContent = result.score + " / 100";
-        fillEl.style.width = result.score + "%";
-        fillEl.style.background = result.score >= 95 ? "#10b981" : "#f59e0b";
+        searchCountdownInterval = setInterval(function () {
+          searchSec--;
+          if (searchSec > 0) {
+            reasonEl.textContent = pair + " — Baarista suuqa... (" + searchSec + "s)";
+          }
+        }, 1000);
 
-        document.getElementById("trendVal").textContent = snapshot.trend;
-        document.getElementById("bodyVal").textContent = result.bodyPct;
-        document.getElementById("rsiVal").textContent = snapshot.rsi;
+        searchTimeout = setTimeout(function () {
+          clearInterval(searchCountdownInterval);
 
-        start30sTimer();
+          const snapshot = getMarketSnapshot();
+          const result = evaluateMarketStrict(snapshot.candles, snapshot.trend, snapshot.rsi);
+
+          const scoreEl = document.getElementById("scoreValue");
+          const fillEl = document.getElementById("progressFill");
+
+          signalEl.textContent = result.signal;
+          signalEl.className = "signal-text " + (
+            result.signal === "UP" ? "signal-up" :
+            result.signal === "DOWN" ? "signal-down" : "signal-wait"
+          );
+
+          reasonEl.textContent = pair + " — " + result.reason;
+          scoreEl.textContent = result.score + " / 100";
+          fillEl.style.width = result.score + "%";
+          fillEl.style.background = result.score >= 95 ? "#10b981" : "#f59e0b";
+
+          document.getElementById("trendVal").textContent = snapshot.trend;
+          document.getElementById("bodyVal").textContent = result.bodyPct;
+          document.getElementById("rsiVal").textContent = snapshot.rsi;
+
+          isScanning = false;
+          if (tradesToday < MAX_TRADES) {
+            scanBtn.disabled = false;
+          }
+
+          start30sTimer();
+        }, 5000);
       }
 
       document.getElementById("scanBtn").addEventListener("click", runStrictScan);
@@ -463,7 +529,9 @@
       document.getElementById("resetTradeBtn").addEventListener("click", function () {
         tradesToday = 0;
         document.getElementById("tradeCount").textContent = "0 / " + MAX_TRADES;
-        document.getElementById("scanBtn").disabled = false;
+        if (!isScanning) {
+          document.getElementById("scanBtn").disabled = false;
+        }
       });
     })();
   </script>
