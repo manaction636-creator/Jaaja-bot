@@ -3,221 +3,188 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Candle-Close Timer & Confirmation</title>
+  <title>Candle-Close Scanner</title>
   <style>
-    :root {
-      --bg: #0f1115;
-      --card: #181b22;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --accent: #a3e635;
-      --buy: #22c55e;
-      --sell: #ef4444;
-      --wait: #f59e0b;
-      --border: #2a2f3a;
-    }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body {
-      margin: 0; padding: 16px;
-      background: var(--bg); color: var(--text);
-      display: flex; justify-content: center;
-    }
-    .app {
-      width: 100%; max-width: 420px;
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 16px; padding: 18px;
-    }
-    h1 { font-size: 18px; margin: 0 0 4px; color: var(--accent); }
-    .sub { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
-    .row { display: flex; gap: 10px; margin-bottom: 12px; }
-    .field { flex: 1; }
-    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-    select, input {
-      width: 100%; padding: 10px; border-radius: 10px;
-      border: 1px solid var(--border); background: #101318; color: var(--text);
-      font-size: 14px;
-    }
-    .timer-box {
-      text-align: center; background: #101318;
-      border: 1px solid var(--border); border-radius: 12px;
-      padding: 14px; margin: 14px 0;
-    }
-    .time { font-size: 36px; font-weight: 700; letter-spacing: 1px; }
-    .clock { font-size: 12px; color: var(--muted); margin-top: 4px; }
-    .bar-bg {
-      height: 8px; background: #262b36; border-radius: 99px;
-      overflow: hidden; margin-top: 10px;
-    }
-    .bar-fill {
-      height: 100%; width: 0%; background: var(--accent);
-      transition: width 0.2s linear;
-    }
-    .checklist { margin: 12px 0; display: grid; gap: 8px; }
-    button.main {
-      width: 100%; padding: 12px; border: none; border-radius: 10px;
-      background: var(--accent); color: #0b0d10;
-      font-weight: 700; font-size: 15px; cursor: pointer; margin-top: 8px;
-    }
-    .signal-box {
-      margin-top: 14px; padding: 14px; border-radius: 12px;
-      text-align: center; font-weight: 700; font-size: 20px;
-      border: 1px solid var(--border); background: #101318;
-    }
-    .buy { color: var(--buy); border-color: var(--buy); }
-    .sell { color: var(--sell); border-color: var(--sell); }
-    .wait { color: var(--wait); border-color: var(--wait); }
-    .trades {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);
-      font-size: 13px; color: var(--muted);
-    }
-    .mini-btn {
-      padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border);
-      background: #101318; color: var(--text); cursor: pointer; font-size: 12px;
-    }
+    :root { --bg:#0d1014; --card:#151a21; --line:#26303d; --text:#eef2f7; --muted:#9aa7b8; --ok:#8be32b; --warn:#f59e0b; }
+    body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); padding:16px; }
+    .wrap { max-width:460px; margin:0 auto; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; }
+    h1 { margin:0; font-size:20px; color:var(--ok); }
+    .sub { color:var(--muted); font-size:13px; margin:4px 0 14px; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px; }
+    label { display:block; font-size:12px; color:var(--muted); margin-bottom:4px; }
+    input, select, textarea, button { width:100%; box-sizing:border-box; border-radius:10px; border:1px solid var(--line); background:#0f1318; color:var(--text); padding:10px; font-size:14px; }
+    .timerBox { text-align:center; background:#0f1318; border:1px solid var(--line); border-radius:12px; padding:14px; margin:12px 0; }
+    .clock { font-size:34px; font-weight:700; letter-spacing:1px; }
+    .bar { height:6px; background:#222b36; border-radius:999px; overflow:hidden; margin-top:10px; }
+    .bar > i { display:block; height:100%; width:0%; background:var(--ok); transition:width .25s linear; }
+    .btnOk { background:var(--ok); color:#0b1105; font-weight:700; border:none; cursor:pointer; margin-top:8px; }
+    .btnScan { background:#1f2b3a; border:1px solid #38506b; font-weight:600; cursor:pointer; margin-top:8px; }
+    .status { margin-top:12px; padding:12px; border-radius:12px; border:1px solid var(--warn); background:rgba(245,158,11,.1); font-weight:700; text-align:center; }
+    .status.go { border-color:var(--ok); background:rgba(139,227,43,.12); color:var(--ok); }
+    .foot { display:flex; justify-content:space-between; align-items:center; margin-top:14px; font-size:13px; color:var(--muted); }
+    .foot .btns { display:flex; gap:8px; }
+    .foot button { width:auto; padding:8px 12px; font-size:12px; }
   </style>
 </head>
 <body>
-  <div class="app">
-    <h1>Candle-Close Helper</h1>
-    <div class="sub">Timer Sync & Rule-Based Confirmation</div>
+  <div class="wrap">
+    <h1>Candle-Close Scanner</h1>
+    <div class="sub">Timer Sync + OHLC Scan & Rule Confirmation</div>
 
     <div class="row">
-      <div class="field">
+      <div>
         <label>Pair</label>
         <select id="pair">
           <option>EUR/USD OTC</option>
           <option>AUD/USD OTC</option>
-          <option>GBP/USD OTC</option>
+          <option>AUD/CAD OTC</option>
           <option>CHF/JPY OTC</option>
           <option>USD/MXN OTC</option>
         </select>
       </div>
-      <div class="field">
+      <div>
         <label>Timeframe</label>
         <select id="tf">
-          <option value="30">30s</option>
-          <option value="60" selected>1 min</option>
-          <option value="300">5 min</option>
+          <option value="60">1 min</option>
+          <option value="30">30 sec</option>
         </select>
       </div>
     </div>
 
-    <div class="field">
-      <label>Clock Offset (ilbiriqsi: + ama - si waqtigaagu ula jaanqaado)</label>
-      <input type="number" id="offset" value="0" step="1" />
+    <label>Clock Offset (ilbiriqsi: + / -)</label>
+    <input id="offset" type="number" value="1" />
+
+    <div class="timerBox">
+      <div class="clock" id="rem">00:00</div>
+      <div class="sub" id="nowTxt" style="margin:4px 0 0;">Saacadda: --:--:--</div>
+      <div class="bar"><i id="barFill"></i></div>
     </div>
 
-    <div class="timer-box">
-      <div class="time" id="countdown">00:60</div>
-      <div class="clock" id="clockNow">Saacadda: --:--:--</div>
-      <div class="bar-bg"><div class="bar-fill" id="progress"></div></div>
-    </div>
+    <label>Scan Input (3 shumac oo u dambeeyay: Open,High,Low,Close midkiiba)</label>
+    <textarea id="candles" rows="3" placeholder="1.0850,1.0862,1.0845,1.0860&#10;1.0860,1.0868,1.0855,1.0866&#10;1.0866,1.0870,1.0852,1.0853"></textarea>
 
-    <div class="checklist">
-      <div class="field">
-        <label>1. Trend-ka Guud</label>
-        <select id="trend">
-          <option value="wait">Choppy / Ma cadda</option>
-          <option value="buy">Uptrend (Kor)</option>
-          <option value="sell">Downtrend (Hoos)</option>
-        </select>
-      </div>
-      <div class="field">
-        <label>2. Support / Resistance</label>
-        <select id="level">
-          <option value="wait">Dhexda (Ma jiro level)</option>
-          <option value="buy">Support Rejection</option>
-          <option value="sell">Resistance Rejection</option>
-        </select>
-      </div>
-      <div class="field">
-        <label>3. Candle Pattern</label>
-        <select id="pattern">
-          <option value="wait">Mid caadi ah / Doji</option>
-          <option value="buy">Bullish Hammer / Engulfing</option>
-          <option value="sell">Bearish Engulfing / Tweezers Top</option>
-        </select>
-      </div>
-    </div>
+    <button class="btnScan" id="scanBtn">Auto-Scan Candles</button>
 
-    <button class="main" onclick="checkSignal()">Hubi Confirmation</button>
-    <div class="signal-box wait" id="result">WAIT — Sug confirmation buuxda</div>
-
-    <div class="trades">
-      <span>Trades maanta: <strong id="tradeCount">0</strong> / 3</span>
+    <div class="row" style="margin-top:10px;">
       <div>
-        <button class="mini-btn" onclick="logTrade()">+1 Trade</button>
-        <button class="mini-btn" onclick="resetTrades()">Reset</button>
+        <label>Trend</label>
+        <input id="trendOut" readonly value="Unknown" />
+      </div>
+      <div>
+        <label>Pattern</label>
+        <input id="patOut" readonly value="Unknown" />
+      </div>
+    </div>
+
+    <button class="btnOk" id="checkBtn">Hubi Confirmation</button>
+    <div class="status" id="statusBox">WAIT — Scan samee ama shuruudaha hubi</div>
+
+    <div class="foot">
+      <div>Trades maanta: <strong id="trades">0</strong> / 3</div>
+      <div class="btns">
+        <button id="addTrade">+1 Trade</button>
+        <button id="resetTrades">Reset</button>
       </div>
     </div>
   </div>
 
   <script>
-    const countdownEl = document.getElementById('countdown');
-    const clockNowEl = document.getElementById('clockNow');
-    const progressEl = document.getElementById('progress');
+    const remEl = document.getElementById('rem');
+    const nowEl = document.getElementById('nowTxt');
+    const barEl = document.getElementById('barFill');
     const tfEl = document.getElementById('tf');
-    const offsetEl = document.getElementById('offset');
+    const offEl = document.getElementById('offset');
+    const statusBox = document.getElementById('statusBox');
+    const tradesEl = document.getElementById('trades');
 
-    function updateTimer() {
-      const tf = parseInt(tfEl.value, 10);
-      const offsetSec = parseInt(offsetEl.value || '0', 10);
-      const nowMs = Date.now() + offsetSec * 1000;
-      const now = new Date(nowMs);
+    let trades = 0;
+    let lastSignal = 'WAIT';
 
-      const totalSec = now.getMinutes() * 60 + now.getSeconds();
-      const elapsed = totalSec % tf;
-      const remaining = tf - elapsed;
+    function tick() {
+      const tf = Number(tfEl.value);
+      const off = Number(offEl.value || 0);
+      const now = new Date(Date.now() + off * 1000);
+      const secOfDay = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+      const elapsed = secOfDay % tf;
+      const rem = (tf - elapsed) % tf || tf;
 
-      const mins = String(Math.floor(remaining / 60)).padStart(2, '0');
-      const secs = String(remaining % 60).padStart(2, '0');
-      countdownEl.textContent = `${mins}:${secs}`;
-      clockNowEl.textContent = `Saacadda: ${now.toTimeString().slice(0, 8)}`;
-      progressEl.style.width = `${(elapsed / tf) * 100}%`;
+      remEl.textContent = `00:${String(rem).padStart(2, '0')}`;
+      nowEl.textContent = `Saacadda: ${now.toTimeString().slice(0, 8)}`;
+      barEl.style.width = `${(elapsed / tf) * 100}%`;
     }
 
-    function checkSignal() {
-      const pair = document.getElementById('pair').value;
-      const trend = document.getElementById('trend').value;
-      const level = document.getElementById('level').value;
-      const pattern = document.getElementById('pattern').value;
-      const box = document.getElementById('result');
+    function scanCandles() {
+      const lines = document.getElementById('candles').value.trim().split('\n').filter(Boolean);
+      const parsed = lines.map(l => l.split(',').map(Number)).filter(a => a.length === 4 && a.every(n => !Number.isNaN(n)));
 
-      if (trend === 'buy' && level === 'buy' && pattern === 'buy') {
-        box.className = 'signal-box buy';
-        box.textContent = `BUY — ${pair} (3/3 Confirm)`;
-      } else if (trend === 'sell' && level === 'sell' && pattern === 'sell') {
-        box.className = 'signal-box sell';
-        box.textContent = `SELL — ${pair} (3/3 Confirm)`;
-      } else {
-        box.className = 'signal-box wait';
-        box.textContent = 'WAIT — Shuruudaha ma dhammaystirna';
-      }
-    }
-
-    let trades = Number(localStorage.getItem('daily_trades') || 0);
-    const tradeCountEl = document.getElementById('tradeCount');
-    tradeCountEl.textContent = trades;
-
-    function logTrade() {
-      if (trades >= 3) {
-        alert('Waxaad gaartay xadkaaga maalinlaha ah (3 trades). Jooji maanta!');
+      if (parsed.length < 2) {
+        document.getElementById('trendOut').value = 'Xog yar';
+        document.getElementById('patOut').value = 'Ma cadda';
+        lastSignal = 'WAIT';
         return;
       }
-      trades += 1;
-      localStorage.setItem('daily_trades', trades);
-      tradeCountEl.textContent = trades;
+
+      const closes = parsed.map(c => c[3]);
+      const diff = closes[closes.length - 1] - closes[0];
+      const trend = Math.abs(diff) < 0.0002 ? 'Choppy' : (diff > 0 ? 'Uptrend' : 'Downtrend');
+
+      const [o, h, l, c] = parsed[parsed.length - 1];
+      const body = Math.abs(c - o);
+      const range = Math.max(h - l, 1e-9);
+      const upperWick = h - Math.max(o, c);
+      const lowerWick = Math.min(o, c) - l;
+
+      let pattern = 'Normal';
+      if (body / range < 0.12) pattern = 'Doji';
+      else if (lowerWick > body * 2 && upperWick < body) pattern = 'Hammer / Rejection';
+      else if (upperWick > body * 2 && lowerWick < body) pattern = 'Shooting Star / Rejection';
+
+      document.getElementById('trendOut').value = trend;
+      document.getElementById('patOut').value = pattern;
+
+      if (trend === 'Choppy' || pattern === 'Doji') {
+        lastSignal = 'WAIT';
+      } else if (trend === 'Uptrend' && pattern.includes('Hammer')) {
+        lastSignal = 'CALL / BUY (Confirm Level)';
+      } else if (trend === 'Downtrend' && pattern.includes('Shooting')) {
+        lastSignal = 'PUT / SELL (Confirm Level)';
+      } else {
+        lastSignal = 'WATCH (No Strong Setup)';
+      }
     }
 
-    function resetTrades() {
+    document.getElementById('scanBtn').addEventListener('click', () => {
+      scanCandles();
+      statusBox.textContent = lastSignal.includes('WAIT') || lastSignal.includes('WATCH')
+        ? `WAIT — ${lastSignal}`
+        : `READY — ${lastSignal}`;
+      statusBox.className = lastSignal.includes('WAIT') || lastSignal.includes('WATCH') ? 'status' : 'status go';
+    });
+
+    document.getElementById('checkBtn').addEventListener('click', () => {
+      if (trades >= 3) {
+        statusBox.textContent = 'STOP — Xadka 3 trade maanta waa buuxsamay';
+        statusBox.className = 'status';
+        return;
+      }
+      scanCandles();
+      const ok = lastSignal.startsWith('CALL') || lastSignal.startsWith('PUT');
+      statusBox.textContent = ok ? `ENTER — ${lastSignal}` : `WAIT — ${lastSignal}`;
+      statusBox.className = ok ? 'status go' : 'status';
+    });
+
+    document.getElementById('addTrade').addEventListener('click', () => {
+      if (trades < 3) trades += 1;
+      tradesEl.textContent = trades;
+    });
+
+    document.getElementById('resetTrades').addEventListener('click', () => {
       trades = 0;
-      localStorage.setItem('daily_trades', trades);
-      tradeCountEl.textContent = trades;
-    }
+      tradesEl.textContent = trades;
+    });
 
-    setInterval(updateTimer, 200);
-    updateTimer();
+    setInterval(tick, 250);
+    tick();
   </script>
 </body>
 </html>
